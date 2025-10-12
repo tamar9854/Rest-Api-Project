@@ -1,51 +1,53 @@
-import User from "../models/User";
+import Apperror from "../../helpers/appError.js";
+import User from "../models/User.js";
 
 
-export const getAllUsers = async () => {
+export const getAllUsersfromDb = async () => {
     try {
         const users = await User.find()
         return users
     } catch (error) {
-        console.log(error)
         if (error.name == "MongoNetworkError" || error.message.includes("ECONNREFUSED")) {
-            throw new Error("Couldn't connect to Database")
+            throw new Apperror("Couldn't connect to Database", 500)
         }
-        throw new Error("Unknown Error")
+        throw new Apperror("Unknown Error", 500)
     }
 
 }
 
-export const getUserbyId = async (id) => {
+export const getUserbyIdfromDb = async (id) => {
     try {
         const user = await User.findById(id)
+        if (!user) {
+            throw new Apperror("user not found", 404)
+        }
         return user
     } catch (error) {
-        console.log(error)
+
         if (error.name == "MongoNetworkError" || error.message.includes("ECONNREFUSED")) {
-            throw new Error("Couldn't connect to Database")
+            throw new Apperror("Couldn't connect to Database", 500)
         }
-        throw new Error("We couldn't find that Id")
+        throw new Apperror(error.message.toString(), error.httpCode || 500)
     }
 
 }
 
-export const getUserbyEmail = async (email) => {
+export const getUserbyEmailinDb = async (email) => {
     try {
         const user = await User.findOne({ email })
         return user
 
     } catch (error) {
-        console.log(error)
         if (error.name == "MongoNetworkError" || error.message.includes("ECONNREFUSED")) {
-            throw new Error("Couldn't connect to Database")
+            throw new Apperror("Couldn't connect to Database", 500)
         }
 
-        throw new Error("We couldn't find any user that match this email")
+        throw new Apperror("We couldn't find any user that match this email", 404)
 
     }
 }
 
-export const createUser = async (user) => {
+export const createUserinDb = async (user) => {
     try {
         const newUser = new User(user)
         const userforDb = await newUser.save()
@@ -53,46 +55,62 @@ export const createUser = async (user) => {
 
     } catch (error) {
         if (error.code === 11000 && error.keyPattern.email) {
-            throw new Error("Email Already exists")
+            throw new Apperror("Email Already exists", 400)
 
         } if (error.name == "ValidationError") {
             const errors = Object.values(error.errors).map((e) => e.message).join(",")
-            throw new Error("the Following validation Errors" + errors)
+            throw new Apperror("the Following validation Errors" + errors, 400)
         }
         if (error.name == "MongoNetworkError" || error.message.includes("ECONNREFUSED")) {
-            throw new Error("Couldn't connect to Database")
+            throw new Apperror("Couldn't connect to Database", 500)
         }
-        throw new Error("Unable to create user")
+        throw new Apperror("Unable to create user", 500)
     }
 
 }
 
-export const updateUser = async (id, user) => {
+export const updateUserfromDb = async (id, user) => {
     try {
         const updatedUser = await User.findByIdAndUpdate(id, user, { new: true })
         return updatedUser
 
     } catch (error) {
-        console.log(error)
         if (error.name == "MongoNetworkError" || error.message.includes("ECONNREFUSED")) {
-            throw new Error("Couldn't connect to Database")
+            throw new Apperror("Couldn't connect to Database", 500)
         } if (error.name == "ValidationError") {
             const errors = Object.values(error.errors).map((e) => e.message).join(",")
-            throw new Error("the Following validation Errors" + errors)
+            throw new Apperror("the Following validation Errors" + errors, 400)
 
-        } throw new Error("Unable to update user")
+        } throw new Apperror("Unable to update user", 500)
     }
 }
 
-export const deleteUser = async (id) => {
+export const deleteUserfromDb = async (id) => {
     try {
-        await User.findByIdAndDelete(id)
-        return id
+        const user = await User.findByIdAndDelete(id)
+        return user
     } catch (error) {
-        console.log(error)
         if (error.name == "MongoNetworkError" || error.message.includes("ECONNREFUSED")) {
-            throw new Error("Couldn't connect to Database")
-        } throw new Error("Unable to delete user")
+            throw new Apperror("Couldn't connect to Database", 500)
+        } throw new Apperror("Unable to delete user", 500)
 
+    }
+}
+
+export const changeBizstatus = async (id) => {
+    try {
+        const user = await getUserbyIdfromDb(id)
+        if (!user) {
+            throw new Apperror("couldn't find user", 404)
+        }
+        if (user.isBusiness === true) {
+            user.isBusiness = false;
+        } else {
+            user.isBusiness = true;
+        }
+        const savedUser = await user.save()
+        return savedUser
+    } catch (error) {
+        throw new Apperror(error.message.toString(), 500)
     }
 }

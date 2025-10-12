@@ -1,5 +1,5 @@
 import { Schema } from "mongoose";
-import { defaultValidation } from "../mogooseValidators";
+import { defaultValidation } from "../mogooseValidators.js";
 
 export const Address = new Schema({
     street: defaultValidation,
